@@ -45,6 +45,13 @@ class TenantClient:
     def retry_pending(self, request_id=None):
         return self._plant.retry_pending(request_id)
 
+    # ---- 归属查验（本户只读） ----
+    def page_provenance(self, volume_id, page_no):
+        return self._plant.page_provenance(self.tenant, volume_id, page_no)
+
+    def request_owns_page(self, request_id, page_id):
+        return self._plant.request_owns_page(self.tenant, request_id, page_id)
+
     # ---- 还原 / 退库 ----
     def restore(self, volume_id):
         # 只返回本户页字节

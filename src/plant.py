@@ -538,6 +538,32 @@ class Plant:
             self._finalize_if_done(req["request_id"])
         return results
 
+    # ================================================================ 归属查验（受托进程只读面）
+    def page_provenance(self, tenant, volume_id, page_no):
+        """本户某一册某一页的真实归属：实领编号 page_id、预约号 request_id 与 sha。
+
+        供送验台把“送验 paperwork 声称的领单”与库房真实绑定核对；
+        查询本身按租户作用域隔离，别户的页在这里直接查无此页。
+        """
+        p = self.conn.execute(
+            "SELECT tenant, volume_id, page_no, page_id, sha, bytes_len, request_id"
+            " FROM pages WHERE tenant=? AND volume_id=? AND page_no=?",
+            (tenant, volume_id, page_no)).fetchone()
+        if not p:
+            raise PlantError("no_such_page", f"{volume_id}:{page_no}")
+        return dict(p)
+
+    def request_owns_page(self, tenant, request_id, page_id):
+        """该预约号是否确属本户、且确实领出过这个实领编号（不暴露别家事实）。"""
+        req = self.conn.execute(
+            "SELECT tenant FROM requests WHERE request_id=?", (request_id,)).fetchone()
+        if req is None or req["tenant"] != tenant:
+            return False
+        rp = self.conn.execute(
+            "SELECT 1 FROM request_pages WHERE request_id=? AND page_id=?",
+            (request_id, page_id)).fetchone()
+        return rp is not None
+
     # ================================================================ 还原
     def restore(self, tenant, volume_id):
         vol = self.conn.execute(

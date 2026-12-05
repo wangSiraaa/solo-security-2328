@@ -81,16 +81,27 @@ receive(request_id, page_no, page_bytes)          -> 校验 page_id+sha 后落�
 
 ## 文件
 
-- `src/plant.py`：受托存储进程（物理仓库 + 预约/账本/回收）。
+- `src/plant.py`：受托存储进程（物理仓库 + 预约/账本/回收 + 页归属只读查验）。
 - `src/client.py`：租户客户端（只拿本户视图，不接收全局摘要）。
 - `src/harness.py`：三册小文件的端到端演示。
 - `src/unittest_isolation.py`：性质断言。
+- `inspection/`：在色样库之上另建的**送验/复验系统**——同色不替结、换页归属核验、
+  标尺/桥接证据策略、答复台独立掌管供应商厂区/测色设备/标尺资格/实际签结。
+  详见 `inspection/README.md`。
+- `baseline_checks/`：聚焦基线脚本。`matched_hues.py` 查两个同色实样各自的预约号；
+  `separate_clients.py` 复核撤页只及本户；
+  `dual_client_withdrawal_recheck.py` 复核同色双户撤页后的送验真实归属。
 
 ## 运行
 
 ```bash
 python3 src/harness.py
 python3 -m unittest discover -s src -p 'unittest_*.py'
+python3 inspection/harness.py
+python3 -m unittest discover -s inspection -p 'unittest_*.py'
+python3 baseline_checks/matched_hues.py
+python3 baseline_checks/separate_clients.py
+python3 baseline_checks/dual_client_withdrawal_recheck.py
 ```
 
 `harness.py` 依次演示：预约+上载（甲乙碰巧同页 red，丙册内含重复页）→
